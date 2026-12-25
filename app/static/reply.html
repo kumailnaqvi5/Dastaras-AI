@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dastaras AI · Village check-in</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font:17px/1.5 "Segoe UI",system-ui,sans-serif; background:#eef3f7; color:#0b1f2a; padding:0 16px 24px; max-width:460px; margin:auto; }
+  h1 { font-size:19px; color:#fff; margin:0 -16px; padding:20px 20px 52px; background:linear-gradient(135deg,#0f4c5c,#071a26); }
+  .msg { background:#fff; border-radius:18px; padding:16px 18px; margin:12px 0; box-shadow:0 8px 24px rgba(11,31,42,.1); }
+  h1 + .msg { margin-top:-36px; font-weight:700; }
+  .ur { direction:rtl; font-size:21px; }
+  button { font:inherit; font-weight:700; width:100%; border:0; border-radius:16px; padding:18px; margin-bottom:11px; color:#fff; cursor:pointer; box-shadow:0 4px 12px rgba(11,31,42,.14); transition:transform .15s; }
+  button:active { transform:scale(.97); }
+  .safe { background:linear-gradient(135deg,#22c55e,#15803d); } .help { background:linear-gradient(135deg,#ef4444,#b91c1c); }
+  .send { background:linear-gradient(135deg,#14b8a6,#0f766e); }
+  .needs { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:11px; }
+  .needs button { background:#fff; color:#0b1f2a; border:2px solid #e3eaf0; margin:0; padding:13px; box-shadow:none; }
+  .needs button.on { border-color:#ef4444; background:#fee2e2; }
+  input { font:inherit; width:100%; padding:15px; border:2px solid #dbe5ec; border-radius:14px; margin-bottom:11px; background:#fff; }
+  .mic { background:#fff; color:#0b1f2a; border:2px solid #dbe5ec; box-shadow:none; }
+  .mic.on { background:#b91c1c; color:#fff; animation:beat 1s infinite; }
+  @keyframes beat { 50% { opacity:.65; } }
+  textarea { font:inherit; width:100%; padding:15px; border:2px solid #dbe5ec; border-radius:14px; margin-bottom:11px; background:#fff; }
+  h2 { font-size:18px; margin:18px 0 10px; }
+  .link { background:none; color:#0f766e; box-shadow:none; padding:6px; }
+  #done { text-align:center; } #done b { display:block; font-size:44px; color:#15803d; }
+  select { font:inherit; width:100%; padding:15px; border:2px solid #dbe5ec; border-radius:14px; margin-bottom:11px; background:#fff; }
+  .warn { background:linear-gradient(135deg,#8b5cf6,#6d28d9); }
+  #status { font-weight:700; text-align:center; min-height:26px; color:#0f766e; margin-bottom:6px; }
+  small { display:block; color:#5b7080; text-align:center; margin-top:10px; }
+  [hidden] { display:none !important; }
+
+  /* field-map look: paper, ink, one accent, no gradients */
+  :root { --ink:#1c2b33; --muted:#5f6b70; --line:#ddd6c8; --bg:#f6f3ec; --brand:#0b6e75; --red:#c0392b; --purple:#6b3fa0; --yellow:#c98a0c; --green:#2e7d4f; --grey:#7a858a; --shadow:none; }
+  body { background:#f6f3ec; color:#1c2b33; }
+  h1, h2 { font-family:Georgia,"Times New Roman",serif; letter-spacing:0; }
+
+  h1 { background:var(--ink); }
+  .msg { background:#fffdf8; border:1px solid var(--line); border-radius:10px; box-shadow:none; }
+  button, input, textarea, select { border-radius:8px; }
+  button { box-shadow:none; }
+  .safe { background:var(--green); } .help { background:var(--red); } .send { background:var(--brand); } .warn { background:var(--purple); }
+  .needs button.on { border-color:var(--red); background:#fbeae7; }
+  h2 { border-top:1px solid var(--line); padding-top:16px; }
+  .back { display:inline-block; margin:10px 0 0; color:#0b6e75; font-weight:700; text-decoration:none; font-size:15px; }
+  .wa { display:block; text-align:center; text-decoration:none; font-weight:700; color:#fff; background:#1f8f4e; border-radius:8px; padding:11px; margin-top:10px; }
+</style>
+</head>
+<body>
+<a class="back" href="/start">← Main menu · واپس</a>
+<h1>Dastaras AI<span id="village"></span></h1>
+<div class="msg">
+  <p>Flood check-in: are you safe?</p>
+  <p class="ur" lang="ur">سیلاب: کیا آپ محفوظ ہیں؟</p>
+</div>
+<label for="mine"><strong>Your village · آپ کا گاؤں</strong></label>
+<select id="mine"><option value="">Choose your village · اپنا گاؤں چنیں</option></select>
+<p id="status" role="status"></p>
+
+<div class="msg" id="done" hidden>
+  <b>✔</b>
+  <p><strong>Received · پیغام مل گیا</strong></p>
+  <p id="heard" dir="auto"></p>
+  <button class="send" id="again">Send another message · ایک اور پیغام</button>
+</div>
+
+<div id="form">
+  <div class="msg" id="ask" hidden></div>
+  <button class="safe" id="safe">We are safe · ہم محفوظ ہیں</button>
+  <h2>Need help? · مدد چاہیے؟</h2>
+  <div class="needs">
+    <button data-need="food">Food · کھانا</button>
+    <button data-need="drinking water">Water · پانی</button>
+    <button data-need="medicine">Medical · دوا</button>
+    <button data-need="shelter">Shelter · خیمہ</button>
+  </div>
+  <input id="families" inputmode="numeric" placeholder="How many families? کتنے خاندان؟">
+  <button class="mic" id="mic"></button>
+  <button class="link" id="drop" hidden>Remove voice note</button>
+  <label id="fileLabel" hidden>Attach a voice note<input type="file" id="file" accept="audio/*"></label>
+  <textarea id="text" rows="2" dir="auto" maxlength="300" placeholder="Or write a message (Urdu, Roman Urdu, English)"></textarea>
+  <button class="help" id="send">Send · بھیجیں</button>
+  <h2>Worried about a nearby village? · قریبی گاؤں کی فکر ہے؟</h2>
+  <select id="near"><option value="">Choose the village · گاؤں چنیں</option></select>
+  <button class="warn" id="tell">They may be in danger · وہ خطرے میں ہو سکتے ہیں</button>
+  <p id="told" role="status"></p>
+</div>
+<a class="wa" id="share" target="_blank" rel="noopener">Send this page to others on WhatsApp · واٹس ایپ پر بھیجیں</a>
+<small>Demo only. Do not send real names or phone numbers. Messages and voice notes may be read by Google's AI.</small>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const shareLink = (url) => 'https://wa.me/?text=' + encodeURIComponent(`سیلاب: کیا آپ محفوظ ہیں؟\nFlood check-in: are you safe? Tap to answer:\n${url}`);
+$('share').href = shareLink(location.origin + location.pathname);
+const needs = new Set();
+const micLabel = '🎤 Record a voice note · آواز میں بتائیں';
+const smallType = ['audio/webm;codecs=opus', 'audio/mp4'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+let voice = null, recorder = null, busy = false;
+
+const toBase64 = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(blob); });
+
+function showMic() {
+  $('mic').classList.toggle('on', !!recorder);
+  $('mic').textContent = recorder ? '⏹ Tap to stop · روکیں' : voice ? '✔ Voice note ready. Press Send' : micLabel;
+  $('drop').hidden = !voice;
+}
+
+function noMic() {
+  $('fileLabel').hidden = false;
+  $('status').textContent = 'The microphone is not available here. Attach a voice note or type.';
+}
+
+// Records a small compressed file so it uploads on a weak connection.
+async function record() {
+  if (recorder) return stop();
+  if (!smallType) return noMic();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    const r = new MediaRecorder(stream, { mimeType:smallType, audioBitsPerSecond:16000 });
+    const parts = [], timer = setTimeout(() => stop(), 20000);
+    r.ondataavailable = (e) => parts.push(e.data);
+    r.done = new Promise((ok) => {
+      r.onstop = async () => {
+        clearTimeout(timer);
+        stream.getTracks().forEach((t) => t.stop());
+        const mime = smallType.startsWith('audio/mp4') ? 'audio/m4a' : 'audio/webm';
+        voice = { audio: await toBase64(new Blob(parts)), mime };
+        recorder = null;
+        showMic();
+        ok();
+      };
+    });
+    r.start();
+    recorder = r;
+    voice = null;
+    $('status').textContent = '';
+    showMic();
+  } catch { noMic(); }
+}
+
+function stop() {
+  const r = recorder;
+  if (r && r.state !== 'inactive') r.stop();
+  return r ? r.done : null;
+}
+
+function clearForm() {
+  needs.clear();
+  document.querySelectorAll('[data-need]').forEach((b) => b.classList.remove('on'));
+  $('families').value = $('text').value = $('file').value = '';
+  voice = null;
+  showMic();
+}
+
+async function send(body) {
+  if (busy) return;
+  if (!$('mine').value) { needVillage(); return; }
+  body.village = $('mine').value;
+  busy = true;
+  $('status').textContent = body.audio ? 'Sending your voice note… please wait' : 'Sending…';
+  try {
+    const res = await fetch('/api/reply', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+    const out = await res.json();
+    if (!res.ok) { $('status').textContent = out.error; return; }
+    clearForm();
+    $('status').textContent = out.voiceLost ? 'Sent, but the voice note could not be read. Please type it.' : '';
+    $('ask').hidden = !out.question;
+    $('ask').textContent = out.question;
+    $('heard').textContent = out.heard ? `“${out.heard}”` : '';
+    // A follow-up question or a lost voice note keeps the form open so the person can answer.
+    if (out.question || out.voiceLost) { if (!out.voiceLost) $('status').textContent = 'Received. Please answer below.'; }
+    else { $('form').hidden = true; $('done').hidden = false; }
+    scrollTo(0, 0);
+  } catch { $('status').textContent = 'Not sent. Check your connection and press Send again.'; }
+  finally { busy = false; }
+}
+
+function needVillage() {
+  $('status').textContent = 'Choose your village first. · پہلے اپنا گاؤں چنیں';
+  $('mine').focus();
+  scrollTo(0, 0);
+}
+
+let villages = [];
+// The nearby list holds every flooded village except the person's own.
+function showVillage() {
+  const id = $('mine').value, mine = villages.find((v) => v.id === id), near = $('near').value;
+  $('village').textContent = mine ? ` · ${mine.name}` : '';
+  $('near').length = 1;
+  villages.filter((v) => v.flooded && v.id !== id).forEach((v) => $('near').add(new Option(v.name, v.id)));
+  $('near').value = near === id ? '' : near;
+}
+$('mine').onchange = () => {
+  localStorage.setItem('dastarasVillage', $('mine').value);
+  $('status').textContent = $('told').textContent = '';
+  $('ask').hidden = true;
+  $('done').hidden = true;
+  $('form').hidden = false;
+  showVillage();
+  refresh();
+};
+
+$('safe').onclick = () => { if (!$('mine').value) return needVillage(); clearForm(); send({ text: '1' }); };
+$('mic').onclick = record;
+$('drop').onclick = () => { voice = null; showMic(); };
+$('file').onchange = async () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  if (f.size > 1500000) { $('status').textContent = 'That file is too large. Keep it under 20 seconds.'; return; }
+  const mime = { 'audio/x-m4a':'audio/m4a', 'audio/mp4':'audio/m4a', 'audio/x-wav':'audio/wav' }[f.type] || f.type;
+  voice = { audio: await toBase64(f), mime };
+  showMic();
+};
+document.querySelectorAll('[data-need]').forEach((b) => {
+  b.onclick = () => { b.classList.toggle('on'); needs[b.classList.contains('on') ? 'add' : 'delete'](b.dataset.need); };
+});
+$('send').onclick = async () => {
+  await stop();
+  const n = $('families').value.trim(), words = $('text').value.trim();
+  const picked = [...needs, n ? `${n} families` : ''].filter(Boolean);
+  let text = picked.length ? ['help', ...picked, words].join(' ').trim() : words;
+  if (!text && !voice) text = 'help';
+  send({ text, ...voice });
+};
+$('tell').onclick = async () => {
+  const id = $('near').value;
+  if (!$('mine').value) return needVillage();
+  if (!id) { $('told').textContent = 'Choose the village first. · پہلے گاؤں چنیں'; return; }
+  try {
+    const res = await fetch('/api/neighbour', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ id, village: $('mine').value }) });
+    const out = await res.json();
+    $('told').textContent = res.ok ? `Thank you. We will check on ${$('near').selectedOptions[0].text}. · شکریہ` : out.error;
+    if (res.ok) $('near').value = '';
+  } catch { $('told').textContent = 'Not sent. Check your connection and try again.'; }
+};
+$('again').onclick = () => { $('done').hidden = true; $('form').hidden = false; $('status').textContent = ''; };
+
+async function refresh() {
+  try {
+    const asked = $('mine').value;
+    const d = await (await fetch(`/api/phone?village=${encodeURIComponent(asked)}`)).json();
+    if (!villages.length) {
+      villages = d.villages;
+      villages.forEach((v) => $('mine').add(new Option(v.name, v.id)));
+      const saved = localStorage.getItem('dastarasVillage');
+      showVillage();
+      if (villages.some((v) => v.id === saved)) { $('mine').value = saved; showVillage(); return refresh(); }
+    }
+    if (asked !== $('mine').value) return;
+    $('ask').hidden = !d.question;
+    $('ask').textContent = d.question;
+    if ($('status').textContent === 'Cannot reach the app.') $('status').textContent = '';
+  } catch { $('status').textContent = 'Cannot reach the app.'; }
+}
+
+showMic();
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

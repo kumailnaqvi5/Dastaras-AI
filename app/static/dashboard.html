@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dastaras AI · Coordinator</title>
+<style>
+  :root { --ink:#0b1f2a; --muted:#5b7080; --line:#e3eaf0; --bg:#eef3f7; --brand:#0d9488; --night:#071a26;
+    --red:#ef4444; --purple:#a855f7; --yellow:#f59e0b; --green:#22c55e; --grey:#64748b;
+    --shadow:0 1px 2px rgba(11,31,42,.06),0 8px 24px rgba(11,31,42,.06); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font:15px/1.45 "Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; flex-wrap:wrap; gap:14px; align-items:center; padding:14px 22px 64px; color:#fff;
+    background:radial-gradient(1200px 200px at 20% 0,#0f4c5c,var(--night)); }
+  .logo { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; font-weight:800; font-size:20px;
+    background:linear-gradient(135deg,#2dd4bf,#0d9488); color:var(--night); }
+  h1 { font-size:21px; line-height:1.15; } h1 span { color:#5eead4; }
+  header p { font-size:13px; color:#a9c3d1; }
+  .tag { font-size:12px; font-weight:600; border:1px solid rgba(253,230,138,.4); color:#fde68a; padding:3px 10px; border-radius:20px; }
+  .spacer { flex:1; }
+  button { font:inherit; font-weight:600; border:1px solid var(--line); background:#fff; color:var(--ink); padding:9px 15px; border-radius:10px; cursor:pointer; transition:transform .15s, filter .2s; }
+  button:hover:not(:disabled) { filter:brightness(1.06); transform:translateY(-1px); }
+  button:focus-visible { outline:3px solid #5eead4; outline-offset:2px; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.primary { background:linear-gradient(135deg,#14b8a6,#0f766e); border-color:transparent; color:#fff; }
+  header button:not(.primary) { background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.2); color:#fff; }
+  #timer { color:#5eead4; font-weight:700; font-variant-numeric:tabular-nums; }
+  .stats { display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr; gap:14px; padding:0 22px; margin-top:-48px; }
+  .stat, .card { background:#fff; border-radius:16px; box-shadow:var(--shadow); }
+  .stat { padding:13px 18px; border-top:4px solid var(--line); }
+  .stat b { display:block; font-size:34px; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .stat small { color:var(--muted); }
+  .stat:nth-child(2) { border-top-color:var(--brand); } .stat:nth-child(3) { border-top-color:var(--red); }
+  .stat:nth-child(4) { border-top-color:var(--purple); }
+  .stat.hero { border:0; color:#fff; background:linear-gradient(135deg,#7e22ce,#4c1d95); }
+  .stat.hero b { font-size:44px; } .stat.hero small { color:#e9d5ff; font-size:15px; }
+  .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; list-style:none; padding:14px 22px 0; }
+  .steps li { padding:8px 12px; border-radius:10px; background:#dfe8ee; color:var(--muted); font-size:13px; font-weight:600; transition:background .3s; }
+  .steps li.done { background:#ccfbf1; color:#115e59; }
+  .steps li.now { background:var(--night); color:#fff; }
+  main { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr); gap:14px; padding:14px 22px 24px; align-items:start; }
+  .card { padding:14px 16px; }
+  .card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); margin-bottom:10px; }
+  .mapcard { background:var(--night); color:#a9c3d1; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .seg button { background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.15); color:#cbdde8; }
+  .seg button.on { background:#fff; color:var(--night); }
+  svg.map { width:100%; height:auto; display:block; border-radius:12px; }
+  .v { transition:opacity .5s; }
+  .v circle.dot { transition:fill .6s; stroke:#fff; stroke-width:2.5; }
+  .v circle.glow { opacity:.28; transition:fill .6s; }
+  .v text { font-size:13px; font-weight:600; fill:#eaf4fa; paint-order:stroke; stroke:#071a26; stroke-width:4px; stroke-linejoin:round; text-anchor:middle; }
+  .pulse { fill:none; stroke:var(--purple); stroke-width:3; animation:pulse 1.6s ease-out infinite; }
+  @keyframes pulse { from { r:12px; opacity:1; } to { r:40px; opacity:0; } }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; font-size:13px; }
+  .legend i { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; }
+  aside { display:flex; flex-direction:column; gap:14px; }
+  .item { border:1px solid var(--line); border-left:5px solid var(--red); border-radius:12px; padding:10px 12px; margin-bottom:9px; animation:in .4s; }
+  .item.silent { border-left-color:var(--purple); background:linear-gradient(90deg,#faf5ff,#fff); }
+  .item.assigned { border-left-color:var(--yellow); background:#fffbeb; }
+  @keyframes in { from { transform:translateY(6px); } }
+  .item strong { display:block; font-size:16px; }
+  .item p { color:var(--muted); font-size:13px; margin:2px 0 8px; }
+  .item button { padding:6px 12px; font-size:13px; margin-right:5px; }
+  #queue { max-height:380px; overflow:auto; }
+  #feed { max-height:190px; overflow:auto; font-size:13px; list-style:none; }
+  #feed li { padding:6px 0; border-bottom:1px solid var(--line); unicode-bidi:plaintext; }
+  .phone { display:flex; gap:14px; align-items:center; }
+  .phone img { width:132px; height:132px; border-radius:8px; border:1px solid var(--line); }
+  .phone p { font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
+  .reach { display:inline-block; font-size:12px; font-weight:700; padding:2px 9px; border-radius:20px; margin-bottom:5px; background:#fef3c7; color:#92400e; }
+  .reach.any { background:#dcfce7; color:#166534; }
+  .note { font-size:13px; color:var(--muted); }
+  @media (max-width:900px) { main { grid-template-columns:1fr; } .stats, .steps { grid-template-columns:1fr 1fr; } }
+  header a { color:#cbdde8; text-decoration:none; font-weight:600; font-size:14px; padding:8px 10px; border-radius:10px; }
+  header a:hover { background:rgba(255,255,255,.1); }
+  .v { cursor:pointer; }
+  #detail ul { list-style:none; font-size:13px; max-height:130px; overflow:auto; }
+  #detail li { padding:4px 0; border-bottom:1px solid var(--line); unicode-bidi:plaintext; }
+  #detail strong { font-size:17px; }
+  .pin { font-size:20px; letter-spacing:4px; font-weight:800; }
+
+  /* field-map look: paper, ink, one accent, no gradients */
+  :root { --ink:#1c2b33; --muted:#5f6b70; --line:#ddd6c8; --bg:#f6f3ec; --brand:#0b6e75; --red:#c0392b; --purple:#6b3fa0; --yellow:#c98a0c; --green:#2e7d4f; --grey:#7a858a; --shadow:none; }
+  body { background:#f6f3ec; color:#1c2b33; }
+  h1, h2 { font-family:Georgia,"Times New Roman",serif; letter-spacing:0; }
+
+  header { background:#fffdf8; color:var(--ink); border-bottom:3px solid var(--ink); padding:12px 22px; }
+  .logo { background:var(--ink); color:#fff; border-radius:6px; font-family:Georgia,serif; }
+  h1 span { color:var(--brand); } header p { color:var(--muted); }
+  .tag { color:var(--muted); border-color:var(--line); border-radius:4px; }
+  header a { color:var(--ink); } header a:hover { background:#efe9dc; }
+  button { border-radius:6px; border-color:#c9c0ad; } button:hover:not(:disabled) { transform:none; filter:brightness(.96); }
+  button.primary { background:var(--brand); }
+  header button:not(.primary) { background:#fff; border-color:#c9c0ad; color:var(--ink); }
+  #timer { color:var(--brand); }
+  .stats { margin-top:14px; }
+  .stat, .card { background:#fffdf8; border:1px solid var(--line); border-radius:8px; box-shadow:none; }
+  .stat { border-top:1px solid var(--line); border-left:4px solid var(--line); }
+  .stat:nth-child(2) { border-left-color:var(--brand); } .stat:nth-child(3) { border-left-color:var(--red); } .stat:nth-child(4) { border-left-color:var(--purple); }
+  .stat b { font-family:Georgia,serif; }
+  .stat.hero { background:var(--purple); border:0; }
+  .steps li { background:transparent; border-bottom:3px solid var(--line); border-radius:0; }
+  .steps li.done { background:transparent; color:var(--brand); border-color:var(--brand); }
+  .steps li.now { background:transparent; color:var(--ink); border-color:var(--ink); }
+  .card h2 { font-size:15px; text-transform:none; letter-spacing:0; color:var(--ink); }
+  .mapcard { background:#fffdf8; color:var(--muted); }
+  .seg button { background:#fff; border-color:#c9c0ad; color:var(--ink); } .seg button.on { background:var(--ink); color:#fff; }
+  svg.map { border:1px solid var(--line); border-radius:4px; }
+  .v text { fill:#1c2b33; stroke:#f4efe3; }
+  .v circle.glow { opacity:.18; }
+  .item { border-radius:6px; animation:none; }
+  .item.silent { background:#f4eefa; } .item.assigned { background:#fbf3e0; }
+  .score { display:inline-block; min-width:34px; text-align:center; margin-right:8px; border-radius:4px; background:var(--ink); color:#fff; font-size:14px; }
+  .check { border:2px solid var(--yellow); } .check .note { margin-bottom:8px; }
+  #aid { list-style:none; font-size:13px; max-height:110px; overflow:auto; } #aid li { padding:4px 0; border-bottom:1px solid var(--line); }
+  .busy { opacity:.5; pointer-events:none; }
+  /* alarm when a village sends something */
+  .still { stroke:var(--purple); stroke-width:3; stroke-dasharray:4 4; r:19px; }
+  .v.alarm circle.dot { animation:pop .7s ease-in-out infinite; }
+  .v.alarm circle.glow { opacity:.55; animation:blast 1s ease-out infinite; }
+  .v.alarm text { font-size:18px; font-weight:800; }
+  @keyframes pop { 50% { r:22px; } }
+  @keyframes blast { from { r:16px; opacity:.8; } to { r:70px; opacity:0; } }
+  #alarm { position:fixed; z-index:10; top:12px; left:50%; transform:translateX(-50%); width:min(560px,94vw); display:flex; gap:12px; align-items:center;
+    padding:14px 18px; border-radius:10px; color:#fff; background:#c0392b; box-shadow:0 10px 40px rgba(0,0,0,.35); animation:flash 1s infinite; }
+  #alarm[hidden] { display:none; }
+  #alarm div { flex:1; min-width:0; } #alarm b { display:block; font-size:20px; } #alarm span { display:block; font-size:14px; unicode-bidi:plaintext; }
+  @keyframes flash { 50% { box-shadow:0 0 0 10px rgba(192,57,43,.35); } }
+  .mapcard.ringing { border:3px solid var(--red); }
+  @media (prefers-reduced-motion:reduce) { .v.alarm circle, #alarm { animation:none !important; } }
+  .wa { display:block; text-align:center; text-decoration:none; font-weight:700; color:#fff; background:#1f8f4e; border-radius:8px; padding:11px; margin-top:10px; }
+</style>
+</head>
+<body>
+<div id="alarm" role="alert" hidden>
+  <div><b id="alarmTitle"></b><span id="alarmText"></span></div>
+  <button id="alarmShow">Open village</button>
+</div>
+<header>
+  <div class="logo" aria-hidden="true">D</div>
+  <div><h1>Dastaras <span>AI</span></h1><p>Find the villages nobody has heard from</p></div>
+  <span class="tag">Demo data · invented villages</span>
+  <span class="tag" id="ai"></span>
+  <span class="tag" id="privacy" title="Phone and ID numbers are removed from typed messages before saving"></span>
+  <span class="spacer"></span>
+  <span id="timer"></span>
+  <button id="sound">🔔 Sound on</button>
+  <a href="/start">← Main menu</a>
+  <a href="/report.csv">Download report</a>
+  <button class="primary" id="start">Send village check-ins</button>
+  <button id="close">End reply window now</button>
+  <button id="reset">Reset</button>
+</header>
+
+<section class="stats">
+  <div class="stat hero"><b id="sUnheard">0</b><small>families nobody has heard from</small></div>
+  <div class="stat"><b id="sHeard">0</b><small>flooded villages heard from</small></div>
+  <div class="stat"><b id="sHelp">0</b><small>villages asking for help</small></div>
+  <div class="stat"><b id="sSilent">0</b><small>silent villages</small></div>
+</section>
+
+<ol class="steps" id="steps">
+  <li>1 · Ask every village</li><li>2 · Listen for replies</li><li>3 · Find who is silent</li><li>4 · Send someone</li>
+</ol>
+
+<main>
+  <div class="card mapcard">
+    <div class="bar seg">
+      <button id="vAll" class="on">Dastaras view: every village</button>
+      <button id="vInbox">Inbox view: only who messaged</button>
+    </div>
+    <svg class="map" viewBox="0 0 900 560" role="img" aria-label="Schematic map of villages and the flood area">
+      <defs>
+        <linearGradient id="flood" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#bcd8e6"/><stop offset="1" stop-color="#a9ccde"/>
+        </linearGradient>
+        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M40 0H0V40" fill="none" stroke="#1c2b33" stroke-opacity=".07"/>
+        </pattern>
+      </defs>
+      <rect width="900" height="560" fill="#f4efe3"/>
+      <rect width="900" height="560" fill="url(#grid)"/>
+      <path d="M330 0 C300 90 250 170 240 270 C230 390 300 470 320 560 L720 560 C700 480 690 420 690 330 C690 230 640 160 600 100 C570 55 500 20 480 0 Z" fill="url(#flood)" stroke="#3d7ea6" stroke-opacity=".8" stroke-width="2" stroke-dasharray="7 7"/>
+      <path d="M120 130 L390 135 L455 240 L615 285 L810 190 M455 240 L300 355 L385 455 M615 285 L610 405 L655 505" fill="none" stroke="#8a7f68" stroke-opacity=".5" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+      <path d="M420 0 C390 90 500 150 480 250 C462 340 430 400 470 470 C490 510 500 535 500 560" fill="none" stroke="#5b9cc0" stroke-width="15" stroke-linecap="round" opacity=".85"/>
+      <text x="262" y="538" font-size="13" fill="#24597a" font-weight="700" letter-spacing="2">FLOODED AREA</text>
+      <text x="30" y="538" font-size="13" fill="#8a7f68" font-weight="700" letter-spacing="2">NOT FLOODED</text>
+      <g id="pins"></g>
+    </svg>
+    <div class="legend">
+      <span><i style="background:var(--grey)"></i>Not asked</span>
+      <span><i style="background:#fff;border:2px solid var(--grey)"></i>Waiting for reply</span>
+      <span><i style="background:var(--green)"></i>Safe or helped</span>
+      <span><i style="background:var(--red)"></i>Needs help</span>
+      <span><i style="background:var(--purple)"></i>Silent: we don't know</span>
+      <span><i style="background:var(--yellow)"></i>Volunteer assigned</span>
+    </div>
+  </div>
+
+  <aside>
+    <div class="card phone">
+      <img src="/qr.svg" alt="QR code for the phone reply page">
+      <div><h2>Live phone reply</h2><span class="reach" id="reach">Same network only</span>
+      <p>Scan, then <b>choose your village</b>.</p><p id="url"></p></div>
+    </div>
+    <div class="card" id="detail" hidden></div>
+    <div class="card">
+      <h2>One link for everyone</h2>
+      <p class="note" id="startUrl"></p>
+      <a class="wa" id="share" target="_blank" rel="noopener">Share villager link on WhatsApp</a>
+      <h2 style="margin-top:12px">Volunteer phone</h2>
+      <p class="note">Open <span id="volUrl"></span><br>Code <span class="pin" id="pin"></span></p>
+    </div>
+    <div class="card check" id="checkCard" hidden>
+      <h2>Needs your check</h2>
+      <p class="note">These numbers don't add up. Nothing changes until you decide.</p>
+      <div id="checks"></div>
+    </div>
+    <div class="card">
+      <h2>Who to reach first · urgency 0–100</h2>
+      <div id="queue"></div>
+    </div>
+    <div class="card">
+      <h2>Aid log</h2>
+      <ul id="aid"></ul>
+    </div>
+    <div class="card">
+      <h2>Messages and actions</h2>
+      <ul id="feed"></ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const shareLink = (url) => 'https://wa.me/?text=' + encodeURIComponent(`سیلاب: کیا آپ محفوظ ہیں؟\nFlood check-in: are you safe? Tap to answer:\n${url}`);
+const colours = { idle:'var(--grey)', waiting:'#fff', safe:'var(--green)', help:'var(--red)', silent:'var(--purple)', assigned:'var(--yellow)' };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+let inbox = false, data = null, lastQueue = '', picked = null;
+
+const drawn = {};
+function put(id, html) { if (drawn[id] !== html) $(id).innerHTML = drawn[id] = html; }
+
+async function post(url, body = {}, button) {
+  button?.classList.add('busy');
+  await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+  await refresh();
+  button?.classList.remove('busy');
+}
+
+function drawMap() {
+  const pins = $('pins');
+  if (!pins.children.length) {
+    pins.innerHTML = data.villages.map((v) => `<g class="v" id="v-${v.id}" transform="translate(${v.x} ${v.y})">
+      <circle class="ring" r="12" fill="none"></circle><circle class="glow" r="21"></circle><circle class="dot" r="12"><title></title></circle>
+      <text y="37">${esc(v.name)}</text></g>`).join('');
+  }
+  for (const v of data.villages) {
+    const g = $('v-' + v.id);
+    // The inbox only knows about villages that sent something.
+    const sent = v.message !== '';
+    g.style.opacity = inbox && !sent ? 0 : 1;
+    const dot = g.querySelector('.dot');
+    dot.style.fill = colours[v.status];
+    g.querySelector('.glow').style.fill = ['idle', 'waiting'].includes(v.status) ? 'transparent' : colours[v.status];
+    dot.style.stroke = v.status === 'waiting' ? '#1c2b33' : '#fff';
+    dot.firstElementChild.textContent = `${v.name}: ${v.families} families`;
+    g.querySelector('.ring').setAttribute('class', v.status === 'silent' || v.concern ? 'ring still' : 'ring');
+  }
+}
+
+function drawQueue() {
+  const name = (id) => data.villages.find((v) => v.id === id);
+  const todo = data.priorities.filter((p) => !inbox || name(p.id).message).map((p, i) => {
+    const v = name(p.id);
+    return `<div class="item ${p.action === 'check' ? 'silent' : v.status}"><strong><span class="score">${p.score}</span>${esc(v.name)}</strong>
+      <p>${p.why.map(esc).join(' · ')}</p>
+      <button class="primary" data-approve="${v.id}">Approve ${p.action === 'check' ? 'volunteer check' : 'delivery'}</button></div>`;
+  });
+  const active = data.villages.filter((v) => v.status === 'assigned' && (!inbox || v.message)).map((v) =>
+    `<div class="item assigned"><strong>${esc(v.name)}</strong>
+      <p>${esc(v.task.volunteer)} assigned: ${v.task.type}. What did they find?</p>
+      <button data-id="${v.id}" data-result="safe">Safe</button>
+      <button data-id="${v.id}" data-result="help">Needs help</button>
+      <button data-id="${v.id}" data-result="delivered">Aid delivered</button></div>`);
+  const html = todo.join('') + active.join('')
+    || `<p class="note">${data.phase === 'ready' ? 'Send check-ins to start.' : data.phase === 'waiting' ? 'Waiting for replies.' : 'No open actions.'}</p>`;
+  // Only rewrite when something changed, so clicks are not lost mid-refresh.
+  if (html !== lastQueue) { $('queue').innerHTML = lastQueue = html; }
+}
+
+function drawDetail() {
+  const v = data.villages.find((x) => x.id === picked);
+  const show = v && !(inbox && !v.message);
+  $('detail').hidden = !show;
+  if (!show) return;
+  const words = { idle:'Not asked', waiting:'Waiting for reply', safe:'Safe or helped', help:'Needs help', silent:'Silent: we don\'t know', assigned:'Volunteer assigned' };
+  put('detail', `<h2>Village record</h2><strong>${esc(v.name)}</strong>
+    <p class="note">${v.families} families · ${v.flooded ? 'in flood area' : 'not flooded'} · ${words[v.status]}${v.lastAid ? ' · received ' + esc(v.lastAid) : ''}</p>
+    <ul>${v.history.slice().reverse().map((h) => `<li>${new Date(h.at).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })} · ${esc(h.text)}</li>`).join('') || '<li class="note">No contact yet.</li>'}</ul>`);
+}
+
+// A village that sends something keeps popping until someone opens it.
+let urgent = [], last = null, sound = true, audio = null;
+const opened = JSON.parse(localStorage.getItem('dastarasOpened') || '{}');  // village -> time of the newest message read
+const latest = (v, words) => Math.max(0, ...v.history.filter((h) => words.test(h.text)).map((h) => h.at));
+const newest = (v) => latest(v, /: "|neighbour report/);
+// Approving, deciding a count or recording a visit also means someone has dealt with it.
+const handled = (v) => latest(v, /^Coordinator |: volunteer reports /);
+
+function beep() {
+  if (!sound || !audio) return;
+  [0, .22, .44].forEach((at) => {
+    const tone = audio.createOscillator(), vol = audio.createGain();
+    tone.frequency.value = 880; vol.gain.value = .15;
+    tone.connect(vol).connect(audio.destination);
+    tone.start(audio.currentTime + at); tone.stop(audio.currentTime + at + .14);
+  });
+}
+
+function showAlarm() {
+  const v = data.villages.find((x) => x.id === urgent[0]);
+  $('alarm').hidden = !v;
+  document.querySelector('.mapcard').classList.toggle('ringing', !!v);
+  document.title = v ? `🔴 ${v.name} · Dastaras AI` : 'Dastaras AI · Coordinator';
+  if (!v) return;
+  const worried = v.concern && v.status !== 'help';
+  $('alarmTitle').textContent = `${worried ? '⚠ Worry about' : '🆘 Help needed:'} ${v.name}` + (urgent.length > 1 ? ` (+${urgent.length - 1} more)` : '');
+  $('alarmText').textContent = worried ? `${v.concern} says they may be in danger` : v.message;
+}
+
+// Opening a village shows its messages and stops its alarm.
+function openVillage(id) {
+  const v = data.villages.find((x) => x.id === id);
+  if (!v) return;
+  picked = id;
+  opened[id] = newest(v);
+  localStorage.setItem('dastarasOpened', JSON.stringify(opened));
+  render();
+  $('detail').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+function checkAlarms() {
+  const now = Object.fromEntries(data.villages.map((v) => [v.id, newest(v)]));
+  let ring = false;
+  const waiting = [];
+  for (const v of data.villages) {
+    const g = $('v-' + v.id);
+    const unread = now[v.id] > Math.max(opened[v.id] || 0, handled(v)) && !(inbox && !v.message);
+    const open = v.status === 'help' || v.concern;
+    if (unread && !g.classList.contains('alarm')) g.parentNode.appendChild(g);  // draw on top
+    g.classList.toggle('alarm', unread);
+    g.classList.toggle('safe', unread && v.status === 'safe');
+    if (unread && open) waiting.push(v.id);
+    if (open && last && now[v.id] > last[v.id]) ring = true;
+  }
+  // newest message first
+  urgent = waiting.sort((a, b) => now[b] - now[a]);
+  last = now;
+  showAlarm();
+  if (ring) beep();
+}
+
+// Browsers only allow sound after a click on the page.
+document.addEventListener('click', () => { audio = audio || new AudioContext(); });
+$('sound').onclick = () => { sound = !sound; $('sound').textContent = sound ? '🔔 Sound on' : '🔕 Sound off'; };
+$('alarmShow').onclick = () => openVillage(urgent[0]);
+
+function render() {
+  const flooded = data.villages.filter((v) => v.flooded);
+  const unheard = flooded.filter((v) => v.status === 'waiting' || v.status === 'silent' || (v.status === 'assigned' && !v.message));
+  $('sUnheard').textContent = inbox ? '?' : unheard.reduce((n, v) => n + v.families, 0);
+  const heard = data.phase === 'ready' ? flooded.filter((v) => v.message).length : flooded.length - unheard.length;
+  $('sHeard').textContent = inbox ? heard : `${heard} / ${flooded.length}`;
+  $('sHelp').textContent = data.villages.filter((v) => v.status === 'help').length;
+  $('sSilent').textContent = inbox ? '?' : data.villages.filter((v) => v.status === 'silent').length;
+  $('start').disabled = data.phase !== 'ready';
+  $('close').disabled = data.phase !== 'waiting';
+  $('timer').textContent = data.phase === 'waiting' ? `Reply window: ${data.secondsLeft}s` : '';
+  // Reload the QR code when the address changes.
+  if ($('url').textContent !== data.phoneUrl) {
+    $('url').textContent = data.phoneUrl;
+    document.querySelector('.phone img').src = '/qr.svg?' + encodeURIComponent(data.phoneUrl);
+  }
+  $('reach').textContent = data.anyPhone ? 'Works on any phone' : 'Same network only';
+  $('reach').classList.toggle('any', data.anyPhone);
+  const acted = data.villages.some((v) => v.task) || data.log.some((l) => l.text.startsWith('Coordinator approved'));
+  const step = data.phase === 'ready' ? 0 : data.phase === 'waiting' ? 1 : acted ? 3 : 2;
+  [...$('steps').children].forEach((li, i) => { li.className = i < step ? 'done' : i === step ? 'now' : ''; });
+  put('feed', data.log.filter((l) => !inbox || !/silent|volunteer|Coordinator/.test(l.text)).map((l) => `<li>${esc(l.text)}</li>`).join('') || '<li class="note">Nothing yet.</li>');
+  const doubts = data.villages.filter((v) => v.check);
+  $('checkCard').hidden = inbox || !doubts.length;
+  const list = doubts.map((v) => `<div class="item"><strong>${esc(v.name)}</strong>
+    <p>A message says <b>${v.check.reported} families</b>. ${v.check.current ? 'Earlier report: ' + v.check.current + '. ' : ''}The village has ${v.families} on record.</p>
+    <button class="primary" data-check="${v.id}" data-accept="1">Accept ${v.check.reported}</button>
+    <button data-check="${v.id}" data-accept="">Reject</button></div>`).join('');
+  put('checks', list);
+  put('aid', data.villages.filter((v) => v.lastAid).map((v) => `<li><b>${esc(v.name)}</b> received ${esc(v.lastAid)}</li>`).join('') || '<li class="note">No deliveries yet.</li>');
+  const removed = data.villages.flatMap((v) => v.history).reduce((n, h) => n + (h.text.match(/(number|CNIC) removed\]/g) || []).length, 0);
+  $('privacy').textContent = `Private numbers removed: ${removed}`;
+  drawMap();
+  checkAlarms();
+  drawQueue();
+  drawDetail();
+  $('volUrl').textContent = data.volunteerUrl;
+  $('pin').textContent = data.pin;
+  $('startUrl').textContent = data.startUrl;
+  $('share').href = shareLink(data.phoneUrl);
+  $('ai').textContent = !data.ai.on ? 'Rules only · no AI key' : data.ai.error ? 'AI unavailable · using rules' : 'AI reading on';
+  $('ai').title = data.ai.error || data.ai.model;
+}
+
+async function refresh() {
+  try {
+    data = await (await fetch('/api/state')).json();
+    render();
+  } catch { $('timer').textContent = 'App stopped. Run: python app.py'; }
+}
+
+$('pins').onclick = (e) => {
+  const g = e.target.closest('.v');
+  if (g) openVillage(g.id.slice(2));
+};
+$('start').onclick = () => post('/api/checkins', {}, $('start'));
+$('close').onclick = () => post('/api/close');
+$('reset').onclick = () => post('/api/reset');
+$('checks').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (b) post('/api/check', { id:b.dataset.check, accept:!!b.dataset.accept }, b);
+};
+$('queue').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.approve) post('/api/approve', { id:b.dataset.approve }, b);
+  else post('/api/result', { id:b.dataset.id, result:b.dataset.result }, b);
+};
+for (const [id, value] of [['vAll', false], ['vInbox', true]]) {
+  $(id).onclick = () => {
+    inbox = value;
+    $('vAll').classList.toggle('on', !value);
+    $('vInbox').classList.toggle('on', value);
+    render();
+  };
+}
+refresh();
+(function poll() { setTimeout(async () => { await refresh(); poll(); }, 1000); })();
+</script>
+</body>
+</html>

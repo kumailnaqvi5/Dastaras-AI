@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dastaras AI · Find the villages nobody has heard from</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font:16px/1.55 "Segoe UI",system-ui,sans-serif; color:#eaf4fa; background:radial-gradient(900px 500px at 80% 0,#12586b,#071a26 70%); min-height:100vh; }
+  .wrap { max-width:1100px; margin:auto; padding:28px 24px; }
+  .brand { font-weight:800; font-size:20px; } .brand span { color:#5eead4; }
+  .hero { display:grid; grid-template-columns:1.2fr 1fr; gap:40px; align-items:center; padding:52px 0 44px; }
+  h1 { font-size:clamp(32px,4.6vw,54px); line-height:1.1; letter-spacing:-.02em; } h1 em { font-style:normal; color:#c084fc; }
+  .lead { color:#b4ccda; font-size:19px; margin:18px 0 28px; max-width:520px; }
+  .go { display:inline-block; background:linear-gradient(135deg,#2dd4bf,#0d9488); color:#04141d; font-weight:800; text-decoration:none; padding:15px 26px; border-radius:14px; transition:transform .15s; }
+  .go:hover { transform:translateY(-2px); }
+  .board { background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:20px; padding:22px; }
+  .dots { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; justify-items:center; margin-bottom:16px; }
+  .dot { width:34px; height:34px; border-radius:50%; background:#22c55e; }
+  .dot.r { background:#ef4444; } .dot.p { background:#a855f7; animation:pulse 1.6s ease-out infinite; }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(168,85,247,.8); } 100% { box-shadow:0 0 0 18px rgba(168,85,247,0); } }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .step { background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:18px; }
+  .step b { display:block; color:#5eead4; margin-bottom:4px; } .step p, .small { color:#a9c3d1; font-size:14px; }
+  .small { margin-top:26px; }
+  @media (max-width:860px) { .hero { grid-template-columns:1fr; } .grid { grid-template-columns:1fr 1fr; } }
+
+  /* field-map look: paper, ink, one accent, no gradients */
+  :root { --ink:#1c2b33; --muted:#5f6b70; --line:#ddd6c8; --bg:#f6f3ec; --brand:#0b6e75; --red:#c0392b; --purple:#6b3fa0; --yellow:#c98a0c; --green:#2e7d4f; --grey:#7a858a; --shadow:none; }
+  body { background:#f6f3ec; color:#1c2b33; }
+  h1, h2 { font-family:Georgia,"Times New Roman",serif; letter-spacing:0; }
+
+  .brand span, .step b { color:var(--brand); } h1 em { color:var(--purple); }
+  .lead, .step p, .small { color:var(--muted); }
+  .go { background:var(--ink); color:#fff; border-radius:6px; }
+  .board, .step { background:#fffdf8; border-color:var(--line); border-radius:8px; }
+  .step { border-top:3px solid var(--ink); }
+  .dot.r { background:var(--red); } .dot.p { background:var(--purple); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">Dastaras <span>AI</span></div>
+  <section class="hero">
+    <div>
+      <h1>After a flood, silence is <em>not</em> safety.</h1>
+      <p class="lead">A village that can't call for help looks the same as a village that is fine. Dastaras AI checks on every village and shows the relief team who didn't answer.</p>
+      <a class="go" href="/app">Open the live dashboard →</a>
+    </div>
+    <div class="board">
+      <div class="dots" aria-hidden="true"><i class="dot"></i><i class="dot r"></i><i class="dot"></i><i class="dot"></i><i class="dot r"></i><i class="dot p"></i><i class="dot"></i><i class="dot r"></i><i class="dot"></i><i class="dot r"></i><i class="dot p"></i><i class="dot"></i></div>
+      <p><b>12 villages. 10 answered.</b><br>The two purple ones are why we built this.</p>
+    </div>
+  </section>
+  <section class="grid">
+    <div class="step"><b>1 · Ask</b><p>Every village in the flood area gets a simple check-in.</p></div>
+    <div class="step"><b>2 · Listen</b><p>Replies in English, Urdu or Roman Urdu update the map.</p></div>
+    <div class="step"><b>3 · Notice silence</b><p>No reply is flagged and ranked, with reasons.</p></div>
+    <div class="step"><b>4 · Act</b><p>A coordinator approves. A volunteer reports back by phone.</p></div>
+  </section>
+  <p class="small">Prototype with invented villages and simulated messaging. With an AI key, messages and voice notes are read by AI; fixed rules are the backup.</p>
+</div>
+</body>
+</html>

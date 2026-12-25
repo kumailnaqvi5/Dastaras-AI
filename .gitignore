@@ -1,0 +1,5 @@
+state.json
+__pycache__/
+gemini_key.txt
+dashboard_password.txt
+.env

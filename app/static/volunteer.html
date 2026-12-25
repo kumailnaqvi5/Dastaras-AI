@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dastaras AI · Volunteer</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font:16px/1.5 "Segoe UI",system-ui,sans-serif; background:#eef3f7; color:#0b1f2a; padding:0 16px 24px; max-width:460px; margin:auto; }
+  h1 { font-size:19px; color:#fff; margin:0 -16px 16px; padding:20px; background:linear-gradient(135deg,#0f4c5c,#071a26); }
+  .card { background:#fff; border-radius:18px; padding:16px; margin-bottom:12px; box-shadow:0 8px 24px rgba(11,31,42,.1); }
+  .card b { font-size:19px; } .card p { color:#5b7080; margin-bottom:10px; }
+  input, button { font:inherit; width:100%; border-radius:14px; padding:14px; margin-bottom:9px; }
+  #pin { border:2px solid #dbe5ec; text-align:center; font-size:26px; letter-spacing:8px; }
+  button { border:0; color:#fff; font-weight:700; background:#0f766e; cursor:pointer; }
+  [data-result=safe] { background:#15803d; } [data-result=help] { background:#b91c1c; }
+  #status { text-align:center; font-weight:700; min-height:24px; }
+  h2 { font-size:17px; margin-bottom:8px; }
+  textarea, select, .num { font:inherit; width:100%; border:2px solid #dbe5ec; border-radius:14px; padding:12px; margin-bottom:9px; background:#fff; }
+  .mic { background:#b91c1c; font-size:19px; padding:20px; } .mic.on { animation:beat 1s infinite; }
+  @keyframes beat { 50% { opacity:.6; } }
+  .needs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:9px; }
+  .needs input { width:auto; margin:0 6px 0 0; }
+  label { display:block; font-size:14px; color:#5b7080; }
+  .small { font-size:13px; }
+  [hidden] { display:none !important; }
+
+  /* field-map look: paper, ink, one accent, no gradients */
+  :root { --ink:#1c2b33; --muted:#5f6b70; --line:#ddd6c8; --bg:#f6f3ec; --brand:#0b6e75; --red:#c0392b; --purple:#6b3fa0; --yellow:#c98a0c; --green:#2e7d4f; --grey:#7a858a; --shadow:none; }
+  body { background:#f6f3ec; color:#1c2b33; }
+  h1, h2 { font-family:Georgia,"Times New Roman",serif; letter-spacing:0; }
+
+  h1 { background:var(--ink); }
+  .card { background:#fffdf8; border:1px solid var(--line); border-radius:10px; box-shadow:none; }
+  input, button, textarea, select, .num { border-radius:8px; }
+  button { background:var(--brand); } [data-result=safe] { background:var(--green); } [data-result=help], .mic { background:var(--red); }
+  .back { display:inline-block; margin:10px 0 0; color:#0b6e75; font-weight:700; text-decoration:none; font-size:15px; }
+</style>
+</head>
+<body>
+<a class="back" href="/start">← Main menu · واپس</a>
+<h1>Dastaras AI · Volunteer</h1>
+<p id="status" role="status"></p>
+<form class="card" id="login">
+  <p>Enter the code shown on the coordinator screen.</p>
+  <input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" required>
+  <button>Show my tasks</button>
+</form>
+<div id="work" hidden>
+  <div class="card">
+    <h2>Report a village · رپورٹ</h2>
+    <button type="button" class="mic" id="mic">🎤 Tap and speak · بولیں</button>
+    <label id="fileLabel" hidden>Or attach a voice note<input type="file" id="file" accept="audio/*" class="num"></label>
+    <textarea id="text" rows="3" maxlength="600" dir="auto" placeholder="Or type: Basti Noor, 40 families need medicine"></textarea>
+    <button type="button" id="readText">Read my message</button>
+    <p class="small">Use made-up names only. With AI on, messages and voice go to Google.</p>
+  </div>
+  <form class="card" id="draft" hidden>
+    <h2>Check before sending</h2>
+    <p id="heard" dir="auto"></p>
+    <label>Village<select id="village"></select></label>
+    <label>Situation<select id="intent"><option value="">Choose…</option><option value="help">They need help</option><option value="safe">They are safe</option></select></label>
+    <label>Families needing help<input id="families" class="num" inputmode="numeric"></label>
+    <div class="needs">
+      <label><input type="checkbox" value="food">Food</label><label><input type="checkbox" value="water">Water</label>
+      <label><input type="checkbox" value="medical">Medical</label><label><input type="checkbox" value="shelter">Shelter</label>
+    </div>
+    <button>Send to coordinator · بھیجیں</button>
+  </form>
+  <h2>My tasks</h2>
+  <div id="tasks"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+let pin = '';
+
+async function call(url, extra = {}) {
+  try {
+    const res = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ pin, ...extra }) });
+    const out = await res.json();
+    if (!res.ok) $('status').textContent = out.error;
+    if (res.status === 401) { pin = ''; $('login').hidden = false; $('work').hidden = true; }
+    if (!res.ok) return;
+    $('login').hidden = true;
+    $('work').hidden = false;
+    if ($('village').options.length < 2) {
+      $('village').innerHTML = '<option value="">Choose…</option>' + out.villages.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('');
+    }
+    const html = out.tasks.map((t) => `<div class="card"><b>${esc(t.name)}</b>
+      <p>${esc(t.volunteer)} · ${t.type === 'check' ? 'Visit and check' : 'Deliver aid'} · ${t.families} families ${esc(t.needs.join(', '))}</p>
+      <button data-id="${t.id}" data-result="safe">They are safe</button>
+      <button data-id="${t.id}" data-result="help">They need help</button>
+      <button data-id="${t.id}" data-result="delivered">Aid delivered</button></div>`).join('')
+      || '<div class="card">No open tasks. This page updates by itself.</div>';
+    if ($('tasks').innerHTML !== html) $('tasks').innerHTML = html;
+  } catch { $('status').textContent = 'No connection. Try again.'; }
+}
+
+$('login').onsubmit = (e) => { e.preventDefault(); $('status').textContent = ''; pin = $('pin').value.trim(); call('/api/tasks'); };
+$('tasks').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (b) call('/api/report', { id:b.dataset.id, result:b.dataset.result });
+};
+async function send(url, body) {
+  $('status').textContent = 'Sending… a voice note can take 20 seconds.';
+  try {
+    const res = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ pin, ...body }) });
+    const out = await res.json();
+    $('status').textContent = res.ok ? '' : out.error;
+    return res.ok ? out : null;
+  } catch { $('status').textContent = 'No connection. Try again.'; return null; }
+}
+
+async function understand(body) {
+  const d = await send('/api/understand', body);
+  if (!d) return;
+  $('draft').hidden = false;
+  $('heard').textContent = `Read by ${d.by}: "${d.message}"` + (d.question ? ` — ${d.question}` : '');
+  $('draft').dataset.message = d.message;
+  $('village').value = d.village_id;
+  $('intent').value = d.intent === 'unclear' ? '' : d.intent;
+  $('families').value = d.families || '';
+  document.querySelectorAll('.needs input').forEach((box) => { box.checked = d.needs.includes(box.value); });
+  $('draft').scrollIntoView({ behavior:'smooth' });
+}
+
+$('readText').onclick = () => understand({ text: $('text').value });
+
+$('draft').onsubmit = async (e) => {
+  e.preventDefault();
+  const out = await send('/api/field_report', {
+    village_id: $('village').value, intent: $('intent').value, families: parseInt($('families').value, 10) || null,
+    needs: [...document.querySelectorAll('.needs input:checked')].map((b) => b.value), message: $('draft').dataset.message });
+  if (out) { $('draft').hidden = true; $('text').value = ''; $('status').textContent = 'Sent. شکریہ'; }
+};
+
+const toBase64 = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(blob); });
+
+// Record 16 kHz mono WAV, which the AI accepts from any phone browser.
+function wav(chunks, rate) {
+  const all = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
+  chunks.reduce((at, c) => { all.set(c, at); return at + c.length; }, 0);
+  const step = rate / 16000, n = Math.floor(all.length / step), view = new DataView(new ArrayBuffer(44 + n * 2));
+  const word = (at, s) => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  word(0, 'RIFF'); view.setUint32(4, 36 + n * 2, true); word(8, 'WAVEfmt '); view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); view.setUint16(22, 1, true); view.setUint32(24, 16000, true); view.setUint32(28, 32000, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true); word(36, 'data'); view.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, all[Math.floor(i * step)])) * 32767, true);
+  return new Blob([view], { type:'audio/wav' });
+}
+
+let rec = null;
+async function stopRecording() {
+  const { stream, ctx, chunks, timer } = rec;
+  rec = null;
+  clearTimeout(timer);
+  stream.getTracks().forEach((t) => t.stop());
+  const blob = wav(chunks, ctx.sampleRate);
+  await ctx.close();
+  $('mic').classList.remove('on');
+  $('mic').textContent = '🎤 Tap and speak · بولیں';
+  understand({ audio: await toBase64(blob), mime:'audio/wav' });
+}
+
+// The public link uploads slowly, so away from the laptop record a small compressed file instead of WAV.
+const smallType = ['audio/webm;codecs=opus', 'audio/mp4'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+const useSmall = smallType && !['localhost', '127.0.0.1'].includes(location.hostname);
+const micLabel = '🎤 Tap and speak · بولیں';
+let small = null;
+
+async function recordSmall() {
+  if (small) return small.stop();
+  const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+  const recorder = new MediaRecorder(stream, { mimeType:smallType, audioBitsPerSecond:16000 });
+  const parts = [], timer = setTimeout(() => recorder.stop(), 20000);
+  recorder.ondataavailable = (e) => parts.push(e.data);
+  recorder.onstop = async () => {
+    clearTimeout(timer);
+    stream.getTracks().forEach((t) => t.stop());
+    small = null;
+    $('mic').classList.remove('on');
+    $('mic').textContent = micLabel;
+    const type = smallType.startsWith('audio/mp4') ? 'audio/m4a' : 'audio/webm';
+    $('status').textContent = 'Sending your voice note…';
+    understand({ audio: await toBase64(new Blob(parts)), mime: type });
+  };
+  recorder.start();
+  small = recorder;
+  $('mic').classList.add('on');
+  $('mic').textContent = '⏹ Tap to stop (20 seconds at most)';
+}
+
+$('mic').onclick = async () => {
+  if (useSmall) {
+    return recordSmall().catch(() => { $('fileLabel').hidden = false; $('status').textContent = 'The microphone is not available here. Attach a voice note or type.'; });
+  }
+  if (rec) return stopRecording();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    const ctx = new AudioContext(), chunks = [];
+    const node = ctx.createScriptProcessor(4096, 1, 1);
+    node.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    ctx.createMediaStreamSource(stream).connect(node);
+    node.connect(ctx.destination);
+    rec = { stream, ctx, chunks, timer: setTimeout(stopRecording, 30000) };
+    $('mic').classList.add('on');
+    $('mic').textContent = '⏹ Tap to stop (30 seconds at most)';
+  } catch {
+    $('fileLabel').hidden = false;
+    $('status').textContent = 'The microphone is not available here. Attach a voice note or type.';
+  }
+};
+
+$('file').onchange = async () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  if (f.size > 1500000) { $('status').textContent = 'That file is too large. Keep it under 30 seconds.'; return; }
+  const type = { 'audio/x-m4a':'audio/m4a', 'audio/mp4':'audio/m4a', 'audio/x-wav':'audio/wav' }[f.type] || f.type;
+  understand({ audio: await toBase64(f), mime: type });
+};
+
+setInterval(() => { if (pin) call('/api/tasks'); }, 3000);
+</script>
+</body>
+</html>

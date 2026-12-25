@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dastaras AI · Start</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font:17px/1.5 "Segoe UI",system-ui,sans-serif; color:#eaf4fa; background:radial-gradient(700px 500px at 70% 0,#12586b,#071a26 70%); min-height:100vh; display:grid; place-items:center; padding:20px; }
+  main { width:100%; max-width:420px; }
+  h1 { font-size:28px; } h1 span { color:#5eead4; }
+  .lead { color:#b4ccda; margin:6px 0 24px; }
+  a { display:block; text-decoration:none; color:#fff; border-radius:18px; padding:18px 20px; margin-bottom:12px; transition:transform .15s; }
+  a:hover, a:focus-visible { transform:translateY(-2px); }
+  a b { display:block; font-size:20px; } a span { font-size:14px; opacity:.85; }
+  .v { background:linear-gradient(135deg,#ef4444,#b91c1c); }
+  .h { background:linear-gradient(135deg,#14b8a6,#0f766e); }
+  .c { background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18); }
+
+  /* field-map look: paper, ink, one accent, no gradients */
+  :root { --ink:#1c2b33; --muted:#5f6b70; --line:#ddd6c8; --bg:#f6f3ec; --brand:#0b6e75; --red:#c0392b; --purple:#6b3fa0; --yellow:#c98a0c; --green:#2e7d4f; --grey:#7a858a; --shadow:none; }
+  body { background:#f6f3ec; color:#1c2b33; }
+  h1, h2 { font-family:Georgia,"Times New Roman",serif; letter-spacing:0; }
+
+  h1 span { color:var(--brand); } .lead { color:var(--muted); }
+  a { border-radius:8px; } a:hover, a:focus-visible { transform:none; filter:brightness(.95); }
+  .v { background:var(--red); } .h { background:var(--brand); }
+  .c { background:#fffdf8; color:var(--ink); border:2px solid var(--ink); }
+  h2 { font-size:30px; line-height:1.15; margin:14px 0 4px; }
+  .lead { margin:6px 0 16px; }
+  ol { list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:20px; }
+  li { border-top:3px solid var(--ink); padding-top:6px; font-size:13px; color:var(--muted); }
+  li b { display:block; font-size:17px; color:var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dastaras <span>AI</span></h1>
+  <h2>After a flood, silence is not safety.</h2>
+  <p class="lead">We find the villages nobody has heard from, and get someone to them.</p>
+  <ol><li><b>Ask</b>every village</li><li><b>Notice</b>who is silent</li><li><b>Send</b>a volunteer</li></ol>
+  <a class="v" href="/reply"><b>I'm a villager · گاؤں والا</b><span>Say you're safe or ask for help</span></a>
+  <a class="h" href="/volunteer"><b>I'm a volunteer · رضاکار</b><span>Report a village and see your tasks. Needs the team code.</span></a>
+  <a class="c" href="/app"><b>Coordinator dashboard</b><span>Relief team only. Needs the password.</span></a>
+</main>
+</body>
+</html>
