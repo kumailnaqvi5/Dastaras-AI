@@ -1,4 +1,4 @@
-"""Dastaras AI. Run: python app.py   (add --public so any phone can reply). Standard library only."""
+"""Dastaras AI. Run: python app.py   (add --public so any phone can reply, --hosted on a web host). Standard library only."""
 import base64
 import csv
 import io
@@ -595,8 +595,20 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = os.name != "nt"  # on Windows this would let two copies share a port
 
 
+def hosted():
+    """Run on a web host such as Render: one port, a permanent address, coordinator pages behind the password."""
+    global public_url
+    public_url = (os.environ.get("PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "").rstrip("/") or None
+    if not (os.environ.get("DASHBOARD_PASSWORD") or "").strip():
+        sys.exit("Set DASHBOARD_PASSWORD in the host's settings first.")
+    print(f"Hosted at {public_url or PORT}. Volunteer code: {PIN}", flush=True)
+    Server(("0.0.0.0", PORT), InternetHandler).serve_forever()
+
+
 def main():
     close_window()  # a restart loses the timers, so finish any open reply window
+    if "--hosted" in sys.argv:
+        return hosted()
     server = Server(("0.0.0.0", PORT), Handler)
     dashboard_password()  # create the file now so it can be opened
     if "--public" in sys.argv:

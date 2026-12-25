@@ -90,6 +90,25 @@ class AI(unittest.TestCase):
         self.assertIsNone(ai.read_message(["Basti Noor"], text="help"))
 
 
+class Hosted(unittest.TestCase):
+    def test_one_port_with_password(self):
+        port = PORT + 7
+        env = {**os.environ, "PORT": str(port), "DASHBOARD_PASSWORD": "test-only-pass", "PUBLIC_URL": "https://example.test",
+               "GEMINI_API_KEY": "bad", "GEMINI_URL": "http://127.0.0.1:9",
+               "STATE_FILE": str(Path(tempfile.gettempdir()) / f"dastaras-hosted-{os.getpid()}.json")}
+        server = subprocess.Popen([sys.executable, str(HERE / "app.py"), "--hosted"], env=env, stdout=subprocess.PIPE, cwd=HERE)
+        self.addCleanup(server.wait)
+        self.addCleanup(server.stdout.close)
+        self.addCleanup(server.kill)
+        server.stdout.readline()
+        time.sleep(0.5)
+        for path in ["/", "/start", "/reply", "/volunteer"]:
+            self.assertEqual(call(path, port=port)[0], 200, path)
+        self.assertEqual(call("/app", port=port)[0], 401)
+        status, body = call("/api/state", port=port, password="test-only-pass")
+        self.assertEqual((status, json.loads(body)["startUrl"]), (200, "https://example.test/"))
+
+
 class Flow(unittest.TestCase):
     def test_full_flow(self):
         ai.KEY_FILE = HERE / "no-such-file"

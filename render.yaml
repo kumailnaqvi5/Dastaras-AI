@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: dastaras-ai
+    runtime: python
+    plan: free
+    buildCommand: "echo no packages needed"
+    startCommand: python app/app.py --hosted
+    healthCheckPath: /start
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: DASHBOARD_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PIN
+        sync: false
